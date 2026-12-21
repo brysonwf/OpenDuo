@@ -181,6 +181,8 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Bug reports with personal identifiers masked.
 
 ### Fixed
+- The first Android app after a start opens: it was launched just before Android
+  unlocked its user, and lost.
 - Every boot printed clock warnings for both panels' display PLLs and marked
   the kernel as tainted; the clock core no longer switches off a clock it
   could not switch on. The panels worked before and work the same.

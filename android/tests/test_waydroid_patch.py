@@ -40,7 +40,7 @@ SHIPPED = {
     ("helpers/lxc.py", "93946a35335792be"): {"3d427b985e4d6588"},
     ("helpers/lxc.py", "c81a2552e068b7f9"): {"a5548121e41857f6"},
     ("actions/container_manager.py", "a3c9ae689263ecad"): {"43c395e8cc33df77"},
-    ("actions/app_manager.py", "73386524768c6a88"): {"8c13121e754e13ef"},
+    ("actions/app_manager.py", "73386524768c6a88"): {"8c13121e754e13ef", "cbc12b7e2b32091e"},
     ("actions/app_manager.py", "54ff9eca53b8812b"): {"78fbf09a44847d4e"},
     ("interfaces/IHardware.py", "b12642a8a3bb898a"): {"248b628f89d04b6c"},
     ("services/hardware_manager.py", "1f420c833964e7ae"): {"57afd0b1ae30a92f"},
@@ -48,8 +48,7 @@ SHIPPED = {
 }
 
 
-# A reworded edit, as one would look (no shipped edit has been reworded since
-# the public release): its replacement plus the wording an earlier version wrote.
+# A reworded edit, as one would look (kept apart from the shipped edits): its replacement plus the wording an earlier version wrote.
 SAMPLE = (
     '    for n in glob.glob("/dev/sample*"):\n        make_entry(n)\n',
     "    " + patch.MARK + "no sample nodes (new wording)\n",

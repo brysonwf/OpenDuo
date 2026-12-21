@@ -14,9 +14,9 @@ What and why (docs/hardware/android.md):
   no /dev/char; and the LXC config always ends with the duo2 hardening include.
 - container_manager.py: no chmod 777 of /dev/fb* and /dev/video* on the host
   at every container start (that would open the encoder to every app).
-- app_manager.py: `waydroid app launch` waits until Android has booted when
-  the session was just started on demand (otherwise the app is lost behind
-  the launcher that comes up at the end of the boot).
+- app_manager.py: `waydroid app launch` waits until Android has booted and
+  unlocked its user when the session was just started on demand (otherwise
+  the app is lost: before the unlock Android does not know it).
 - IHardware.py: the "upgrade" binder call is refused. Any Android process can
   reach it, and it makes the root container manager open and then delete
   whatever host path the caller names. Images are updated from the host
@@ -106,16 +106,35 @@ PATCHES = [
                 MARK
                 + "a session that was just started on demand (D-Bus activation, duo2-waydroid-session)\n"
                 "# is still booting Android: an app launched before the boot completes is lost\n"
-                "# behind the launcher. Wait for sys.boot_completed (at most 2 minutes).\n"
+                "# behind the launcher. Wait for sys.boot_completed and, a moment later, for the\n"
+                "# user's unlock: until then Android knows no app but its own direct boot\n"
+                "# ones, and launchApp does nothing (at most 2 minutes).\n"
                 "def _duo2_wait_boot(args):\n"
                 "    platformService = IPlatform.get_service(args)\n"
                 "    for _ in range(240):\n"
-                '        if not platformService or platformService.getprop("sys.boot_completed", "") == "1":\n'
+                "        if not platformService or (\n"
+                '            platformService.getprop("sys.boot_completed", "") == "1"\n'
+                '            and platformService.getprop("sys.user.0.ce_available", "") == "true"\n'
+                "        ):\n"
                 "            return\n"
                 "        time.sleep(0.5)\n"
                 "\n"
                 "def maybeLaunchLater(args, launchNow):\n",
                 1,
+                (
+                    MARK
+                    + "a session that was just started on demand (D-Bus activation, duo2-waydroid-session)\n"
+                    "# is still booting Android: an app launched before the boot completes is lost\n"
+                    "# behind the launcher. Wait for sys.boot_completed (at most 2 minutes).\n"
+                    "def _duo2_wait_boot(args):\n"
+                    "    platformService = IPlatform.get_service(args)\n"
+                    "    for _ in range(240):\n"
+                    '        if not platformService or platformService.getprop("sys.boot_completed", "") == "1":\n'
+                    "            return\n"
+                    "        time.sleep(0.5)\n"
+                    "\n"
+                    "def maybeLaunchLater(args, launchNow):\n",
+                ),
             ),
             (
                 '            logging.error("Failed to unfreeze container. Trying to launch anyways...")\n'
