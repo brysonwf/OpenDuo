@@ -251,6 +251,9 @@ pub struct Config {
     /// `external_trackpad = off | DSI-1 | DSI-2`: a panel as the display's
     /// touchpad while one is up (crate::trackpad).
     pub trackpad: Option<String>,
+    /// `external_pointer = everywhere | display`: `display` keeps the pointer
+    /// off the panels while one is up (they are a keyboard and a touchpad).
+    pub pointer_stays: bool,
 }
 
 impl Default for Config {
@@ -261,14 +264,21 @@ impl Default for Config {
             mode: ModeWish::Auto,
             idle_timeout_s: Some(DEFAULT_IDLE_TIMEOUT_S),
             trackpad: None,
+            pointer_stays: false,
         }
     }
 }
 
 impl Config {
     /// The keys this takes.
-    pub const KEYS: &'static [&'static str] =
-        &["external", "external_scale", "external_mode", "external_idle_timeout", "external_trackpad"];
+    pub const KEYS: &'static [&'static str] = &[
+        "external",
+        "external_scale",
+        "external_mode",
+        "external_idle_timeout",
+        "external_trackpad",
+        "external_pointer",
+    ];
 
     /// Set a key from its value in the file.
     pub fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
@@ -318,6 +328,13 @@ impl Config {
                     "off" | "" => None,
                     panel if is_panel(panel) => Some(panel.to_owned()),
                     _ => return Err(format!("external_trackpad is off, DSI-1 or DSI-2, not {value}")),
+                };
+            }
+            "external_pointer" => {
+                self.pointer_stays = match v {
+                    "everywhere" => false,
+                    "display" => true,
+                    _ => return Err(format!("external_pointer is everywhere or display, not {value}")),
                 };
             }
             other => return Err(format!("not an external display key: {other}")),

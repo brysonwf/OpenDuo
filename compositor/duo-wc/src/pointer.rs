@@ -51,7 +51,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::IsAlive as _;
 use smithay::utils::{Logical, Physical, Point, Rectangle, Size, Transform, SERIAL_COUNTER};
 use smithay::wayland::compositor::SurfaceAttributes;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 use crate::desk::{Drag, DragKind, Edges};
 use crate::render::Element;
@@ -255,11 +255,15 @@ impl DuoWc {
 
     /// The rectangles the pointer may be on: the lit outputs.
     fn pointer_rects(&self) -> Vec<(f64, f64, f64, f64)> {
+        let on = |o: &&Output| {
+            self.is_lit(&o.name()) && !self.is_laptop_keys(&o.name()) && !self.is_mirror(&o.name())
+        };
+        let external = |o: &Output| crate::extout::is_external(&o.name());
+        let stays = self.ext.config.pointer_stays && self.outputs.iter().filter(on).any(external);
         self.outputs
             .iter()
-            .filter(|o| {
-                self.is_lit(&o.name()) && !self.is_laptop_keys(&o.name()) && !self.is_mirror(&o.name())
-            })
+            .filter(on)
+            .filter(|o| !stays || external(o))
             .filter_map(|o| self.space.output_geometry(o))
             .map(|g| (g.loc.x as f64, g.loc.y as f64, g.size.w as f64, g.size.h as f64))
             .collect()
@@ -432,6 +436,23 @@ impl DuoWc {
         pointer.frame(self);
     }
 
+    /// Super is held: by a key that is down, not only in the modifiers. Seen
+    /// once (2026-12-21) with no key down: every press moved a window and none
+    /// reached an app until Super was tapped.
+    fn super_held(&self) -> bool {
+        use smithay::input::keyboard::Keysym;
+        let Some(keyboard) = self.seat.get_keyboard().filter(|k| k.modifier_state().logo) else {
+            return false;
+        };
+        let held = keyboard.with_pressed_keysyms(|keys| {
+            keys.iter().any(|k| matches!(k.modified_sym(), Keysym::Super_L | Keysym::Super_R))
+        });
+        if !held {
+            warn!(keys = ?keyboard.pressed_keys(), "Super in the modifiers, but no Super key is down: ignored");
+        }
+        held
+    }
+
     /// The left button on the task overview is a finger there: a click
     /// opens a card or closes it by its X, a drag carries it.
     fn pointer_press_overview(&mut self) -> bool {
@@ -452,7 +473,7 @@ impl DuoWc {
         };
         let name = output.name();
         let under = self.window_under(at.into()).map(|(w, _)| w);
-        let logo = self.seat.get_keyboard().map(|k| k.modifier_state().logo).unwrap_or(false);
+        let logo = self.super_held();
         if logo {
             if let Some(window) = under.clone() {
                 let kind = match button {

@@ -1558,7 +1558,8 @@ sh tools/dp-check.sh /tmp/dp poses          # the panels' CTL hand-over with the
 
 duo-wc.conf: `external = on|off`, `external_scale = auto|1..4`,
 `external_mode = auto|preferred|WxH[@Hz]`, `external_idle_timeout`,
-`external_trackpad = off|DSI-1|DSI-2`.
+`external_trackpad = off|DSI-1|DSI-2`, `external_pointer = everywhere|display`
+(`display`: the pointer never goes to the panels).
 
 A panel as the display's keyboard is laptop mode's keyboard panel (below:
 turned on with a display up, the touchpad drives the pointer over the

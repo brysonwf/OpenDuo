@@ -46,6 +46,7 @@
 //! xkb_layout = hu           # a plugged keyboard's layout (also xkb_variant, xkb_options, xkb_model)
 //! laptop_auto = off         # on: the laptop posture turns laptop mode on (crate::laptopmode)
 //! laptop_keys = DSI-2       # the keyboard panel when the posture does not say (DSI-1 | DSI-2)
+//! external_pointer = everywhere  # display: the pointer never goes to the panels
 //! external_on_connect = ask # a display plugged: ask, desk or mirror (crate::mirror)
 //! external_mirror = active  # a mirror shows: active (the panel in use), both, DSI-1 or DSI-2
 //! touchpad_tap = on         # off | natural_scroll = on | speed = -1..1: a real touchpad (crate::touchpad)
@@ -660,11 +661,12 @@ mod tests {
     fn external_display_and_keyboard_layout_keys() {
         let c = Config::parse(
             "external_scale = 1.25\nexternal_mode = 1920x1080@60\nexternal_idle_timeout = 0\n\
-             xkb_layout = hu,us\nxkb_options = grp:alt_shift_toggle\n",
+             external_pointer = display\nxkb_layout = hu,us\nxkb_options = grp:alt_shift_toggle\n",
         )
         .unwrap();
         assert_eq!(c.external.scale, Some(1.25));
         assert_eq!(c.external.idle_timeout_s, Some(0));
+        assert!(c.external.pointer_stays && !Config::default().external.pointer_stays);
         assert_eq!(c.xkb.layout, "hu,us");
         assert_eq!(c.xkb.options, "grp:alt_shift_toggle");
         assert!(c.external.enabled);
