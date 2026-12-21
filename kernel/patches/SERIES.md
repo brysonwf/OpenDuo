@@ -6,7 +6,7 @@
 kernel-compatible SPDX identifier, that one applies. Patches by other
 authors (class 3 below) keep their authors' terms.
 
-OpenDuo's kernel is Linux **v7.3.4** (stable) plus the 184 patches in this
+OpenDuo's kernel is Linux **v7.3.4** (stable) plus the 190 patches in this
 directory, in order. They are exported from the `duo2` branch of the kernel
 tree:
 
@@ -484,3 +484,9 @@ What is left, and why:
 | 0182 | 1 | nvmem: qcom-spmi-sdam | Make the whole memory reachable | first | the device took offsets within the peripheral (memory from 0x40) but was registered with the memory size only, so 0x80-0xbf of a 128-byte SDAM could not be read or written through the device file; the offsets stay the same, and in-kernel users (0169's nvmem_device_read(), the reboot-mode cell), which the size never limited, use the same bytes. Contributed (pull request #11) |
 | 0183 | 1 | clk | Do not disable a parent that could not be enabled for a parent switch | first | CLK_OPS_PARENT_ENABLE: a failed enable of the old or new parent was ignored and the parent disabled afterwards; at every boot "dsi0_phy_pll_out_dsiclk already disabled / unprepared" (twice per DSI PHY) and a tainted kernel. A failed clk_core_prepare_enable() holds nothing, so skipping its disable keeps the counts balanced. Contributed (pull request #12) |
 | 0184 | 1 | Bluetooth: SMP | Support LE legacy pairing with an out-of-band TK | first | Add Remote OOB Data takes a TK for an LE address (the P-192 randomizer, the P-192 hash zero); build_pairing_cmd() sets the OOB flag and leaves SC out for it, tk_request() uses it when both flags are set (MITM, no user confirmation), the TK is consumed by one pairing; a P-256 entry is used for SC only; never in SC Only mode; removed entries freed with kfree_sensitive(). Tried: AutoBond pairing of the Slim Pen 2, authenticated legacy LTK. Upstream: with a BlueZ mgmt-api.txt note |
+| 0185 | 1 | ASoC: qdsp6: q6cvs | Passive stream session + in-call playback/record commands | series | after the q6voice series (0086-0096): a passive CVS session on the call's stream and the VSS_IPLAYBACK / VSS_IRECORD start and stop commands |
+| 0186 | 1 | ASoC: qdsp6: q6afe | In-call record/playback pseudo-ports (0x8003-0x8005) | series | VOICE_RECORD_RX/TX and VOICE_PLAYBACK_TX as AFE ports (dt-bindings ids added in the same patch, as q6afe's other ports) |
+| 0187 | 1 | ASoC: qdsp6 | In-call pseudo-port DAIs, DAPM routes, Incall_Music / VOC_REC mixers | series | q6afe-dai DAIs and q6routing mixers for the pseudo-ports |
+| 0188 | 1 | ASoC: qdsp6: q6voice | Incall Music / Incall Record controls | series | per voice path "Incall Music Switch" / "Incall Record" kcontrols that start the playback / record on the passive session (checkpatch's complex-macro note on the control list: false positive, as 0104/0106) |
+| 0189 | 1 | ASoC: qcom: common | Allow a DSP back end without a codec | first | a link with a platform and no codec (the pseudo-ports) is a no_pcm back end with the dummy codec, not a front end |
+| 0190 | 1 | arm64: dts: qcom: sm8350-microsoft-surface-duo2 | Add the in-call music and record links | series | back-end links for the three pseudo-ports through q6routing |

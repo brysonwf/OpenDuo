@@ -181,6 +181,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Bug reports with personal identifiers masked.
 
 ### Fixed
+- During a call, apps can now play audio to the caller and record both sides
+  (in-call music and voice record): what a call screener needs to greet a
+  caller and take a message.
 - Every boot printed clock warnings for both panels' display PLLs and marked
   the kernel as tainted; the clock core no longer switches off a clock it
   could not switch on. The panels worked before and work the same.
