@@ -181,6 +181,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Bug reports with personal identifiers masked.
 
 ### Fixed
+- A phone in use on a computer's USB port charged no more than it used, or
+  slowly drained: the charger now gets the port's current from Linux (a small
+  helper asks for 500 or 900 mA once the computer has set up the USB link).
 - Every boot printed clock warnings for both panels' display PLLs and marked
   the kernel as tainted; the clock core no longer switches off a clock it
   could not switch on. The panels worked before and work the same.
