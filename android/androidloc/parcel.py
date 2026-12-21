@@ -134,3 +134,37 @@ class Reader:
 
     def at_end(self):
         return self.pos >= len(self.data)
+
+
+class Unpaired:
+    """libgbinder's Python reader with Reader's plain values. python3-gbinder
+    1.3 returns (ok, value) for the numbers (Waydroid unpacks them too); read
+    as they are, a reply's "no exception" (True, 0) looked like an exception,
+    and reading its missing message with the binding's read_string16 crashed
+    the process. Strings are read here from the numbers, so nothing in the
+    parcel can do that. Keeps `reply`: the reader points into it."""
+
+    def __init__(self, raw, reply=None):
+        self.raw = raw
+        self.reply = reply
+
+    @staticmethod
+    def _plain(value):
+        if isinstance(value, tuple):
+            ok, value = value
+            if not ok:
+                raise ValueError("parcel too short")
+        return value
+
+    def read_int32(self):
+        return self._plain(self.raw.read_int32())
+
+    def read_int64(self):
+        return self._plain(self.raw.read_int64())
+
+    def read_string16(self):
+        n = self.read_int32()
+        if n < 0:
+            return None
+        words = [self.read_int32() & 0xFFFFFFFF for _ in range((n + 2) // 2)]
+        return b"".join(struct.pack("<I", w) for w in words)[: n * 2].decode("utf-16-le")

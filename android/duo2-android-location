@@ -180,7 +180,7 @@ def append_payload(req, payload):
 
 def reader_of(reply):
     init = getattr(reply, "init_reader", None)
-    return init() if init is not None else reply
+    return parcel.Unpaired(init(), reply) if init is not None else reply
 
 
 class Android:

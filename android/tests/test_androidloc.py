@@ -13,7 +13,60 @@ from androidloc import (
     parcel,  # noqa: E402
 )
 from androidloc import policy as pol  # noqa: E402
-from androidloc.parcel import Reader, Writer  # noqa: E402
+from androidloc.parcel import Reader, Unpaired, Writer  # noqa: E402
+
+
+class PairReader:
+    """python3-gbinder 1.3's reader: (ok, value), (False, 0) past the end."""
+
+    def __init__(self, data):
+        self.r = Reader(data)
+
+    def _pair(self, read):
+        try:
+            return True, read()
+        except ValueError:
+            return False, 0
+
+    def read_int32(self):
+        return self._pair(self.r.read_int32)
+
+    def read_int64(self):
+        return self._pair(self.r.read_int64)
+
+    def read_string16(self):
+        raise AssertionError("the binding's read_string16 can crash the process")
+
+
+class UnpairedReader(unittest.TestCase):
+    """The same replies read the same from pairs and from plain values."""
+
+    def both(self, data):
+        return Unpaired(PairReader(data)), Unpaired(Reader(data))
+
+    def test_a_true_reply_is_no_exception(self):
+        for r in self.both(Writer().int32(0).int32(1).bytes()):
+            self.assertIs(locmgr.read_bool(r), True)
+
+    def test_an_exception_keeps_its_message(self):
+        for r in self.both(Writer().int32(-1).string16("not allowed").bytes()):
+            with self.assertRaisesRegex(locmgr.RemoteError, "not allowed"):
+                locmgr.read_bool(r)
+        for r in self.both(Writer().int32(-1).string16(None).bytes()):
+            with self.assertRaises(locmgr.RemoteError):
+                locmgr.read_bool(r)
+
+    def test_the_provider_list(self):
+        w = Writer().int32(0).int32(3)
+        for name in ("passive", "gps", "Grüße"):
+            w = w.string16(name)
+        for r in self.both(w.bytes()):
+            self.assertEqual(locmgr.read_string_list(r), ["passive", "gps", "Grüße"])
+
+    def test_a_short_reply_is_an_error(self):
+        for r in self.both(Writer().int32(0).bytes()):
+            with self.assertRaises(ValueError):
+                locmgr.read_bool(r)
 
 
 class ParcelLayout(unittest.TestCase):

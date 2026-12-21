@@ -181,6 +181,8 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Bug reports with personal identifiers masked.
 
 ### Fixed
+- Android apps get the phone's location: the bridge crashed every 10 s while Android
+  ran (it misread every answer from python3-gbinder 1.3, the version in the image).
 - Every boot printed clock warnings for both panels' display PLLs and marked
   the kernel as tainted; the clock core no longer switches off a clock it
   could not switch on. The panels worked before and work the same.
