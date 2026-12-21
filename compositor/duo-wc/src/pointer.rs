@@ -47,8 +47,10 @@ use smithay::input::pointer::{
 };
 use smithay::output::Output;
 use smithay::reexports::input::{self as libinput, DeviceCapability};
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::IsAlive as _;
 use smithay::utils::{Logical, Physical, Point, Rectangle, Size, Transform, SERIAL_COUNTER};
+use smithay::wayland::compositor::SurfaceAttributes;
 use tracing::{debug, info};
 
 use crate::desk::{Drag, DragKind, Edges};
@@ -754,6 +756,23 @@ impl DuoWc {
         let g = self.space.output_geometry(&output)?;
         let zone = self.zone_without_osk(&output);
         Some(((g.loc.x, g.loc.y), (zone.loc.x, zone.loc.y, zone.size.w, zone.size.h)))
+    }
+
+    /// The client's cursor surface was committed: its wl_surface.offset moves
+    /// the hotspot (wl_pointer.set_cursor). GTK changes a shown cursor that
+    /// way only, so without it a resize arrow keeps the plain arrow's
+    /// hotspot and is drawn beside the pointer.
+    pub fn pointer_image_committed(&mut self, surface: &WlSurface) {
+        if !matches!(&self.pointer.image, Some(CursorImageStatus::Surface(s)) if s == surface) {
+            return;
+        }
+        smithay::wayland::compositor::with_states(surface, |states| {
+            let delta = states.cached_state.get::<SurfaceAttributes>().current().buffer_delta.take();
+            let image = states.data_map.get::<CursorImageSurfaceData>();
+            if let (Some(delta), Some(Ok(mut image))) = (delta, image.map(|d| d.lock())) {
+                image.hotspot -= delta;
+            }
+        });
     }
 
     /// A touch hides the cursor (shown again by the next motion).

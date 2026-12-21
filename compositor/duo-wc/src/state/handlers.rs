@@ -29,6 +29,7 @@ impl CompositorHandler for DuoWc {
 
     fn commit(&mut self, surface: &WlSurface) {
         on_commit_buffer_handler::<Self>(surface);
+        self.pointer_image_committed(surface);
         if is_sync_subsurface(surface) {
             return;
         }
