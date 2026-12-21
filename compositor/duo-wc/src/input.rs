@@ -301,6 +301,7 @@ pub fn handle(state: &mut DuoWc, event: InputEvent<LibinputInputBackend>) {
                 |key| device.keyboard_has_key(key).ok(),
             );
             state.device_state.device_added(device.sysname(), &device.name(), typing);
+            crate::touchpad::device_added(&mut device, state.touchpad, state.trackpad.pad.drag_lock);
             // A mouse or a touchpad: the seat's pointer (crate::pointer).
             state.pointer_device_added(&device);
         }
@@ -315,7 +316,12 @@ pub fn handle(state: &mut DuoWc, event: InputEvent<LibinputInputBackend>) {
         InputEvent::PointerMotion { event } => {
             if state.pointer.devices.contains(Event::device(&event).sysname()) {
                 let delta = smithay::backend::input::PointerMotionEvent::delta(&event);
-                state.pointer_motion(delta.x, delta.y, Event::time_msec(&event));
+                let (mut dx, mut dy) = (delta.x, delta.y);
+                if state.touchpad.curve && Event::device(&event).config_tap_finger_count() > 0 {
+                    let time = Event::time(&event);
+                    (dx, dy) = state.pointer.curve.motion(dx, dy, time, state.touchpad.speed);
+                }
+                state.pointer_motion(dx, dy, Event::time_msec(&event));
             }
         }
         InputEvent::PointerMotionAbsolute { event } => {
@@ -390,7 +396,8 @@ pub fn handle(state: &mut DuoWc, event: InputEvent<LibinputInputBackend>) {
             state.landing_forget();
             state.queue_redraw_all();
         }
-        _ => {}
+        // A touchpad's gestures (crate::touchpad).
+        event => _ = state.touchpad_gesture(&event),
     }
 }
 

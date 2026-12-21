@@ -655,6 +655,7 @@ impl DmabufHandler for DuoWc {
 delegate_compositor!(DuoWc);
 delegate_shm!(DuoWc);
 smithay::delegate_viewporter!(DuoWc);
+smithay::delegate_pointer_gestures!(DuoWc);
 smithay::delegate_presentation!(DuoWc);
 smithay::delegate_fifo!(DuoWc);
 smithay::delegate_commit_timing!(DuoWc);

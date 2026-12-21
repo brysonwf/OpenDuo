@@ -881,7 +881,7 @@ impl DuoWc {
 
     /// Alt + Tab: the active output's windows, front first; the next one
     /// (or the last, `back`) to the front.
-    fn cycle_windows(&mut self, back: bool) -> bool {
+    pub(crate) fn cycle_windows(&mut self, back: bool) -> bool {
         let Some(output) = self.active_output() else {
             return false;
         };

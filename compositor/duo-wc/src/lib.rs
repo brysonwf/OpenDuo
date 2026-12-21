@@ -64,6 +64,7 @@ mod taskview;
 mod teardown;
 mod textspy;
 mod tiling;
+mod touchpad;
 mod trackpad;
 mod turnlog;
 mod waydroid;
@@ -340,6 +341,7 @@ pub fn run(options: cli::Options) -> Result<()> {
         laptop: laptopmode::Laptop::new(config.laptop.clone(), config.touchpad_drag_lock),
         kbd,
         trackpad: crate::trackpad::Trackpad::new(config.touchpad_drag_lock),
+        touchpad: config.touchpad,
         xwl: Default::default(),
         // X11 apps (crate::xwayland): the global only Xwayland sees.
         xwayland_shell_state: smithay::wayland::xwayland_shell::XWaylandShellState::new::<DuoWc>(
@@ -368,6 +370,8 @@ pub fn run(options: cli::Options) -> Result<()> {
     let _viewporter = ViewporterState::new::<DuoWc>(&display_handle);
     // The scale is 2.5 by default: clients that speak wp_fractional_scale_v1 draw
     // at exactly that (with a viewport), the rest at 3 and are scaled down.
+    let _pointer_gestures =
+        smithay::wayland::pointer_gestures::PointerGesturesState::new::<DuoWc>(&display_handle);
     let _fractional_scale = FractionalScaleManagerState::new::<DuoWc>(&display_handle);
     let _single_pixel = SinglePixelBufferState::new::<DuoWc>(&display_handle);
     // The pen (zwp_tablet_manager_v2), for every client.

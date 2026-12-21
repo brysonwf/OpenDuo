@@ -48,6 +48,7 @@
 //! laptop_keys = DSI-2       # the keyboard panel when the posture does not say (DSI-1 | DSI-2)
 //! external_on_connect = ask # a display plugged: ask, desk or mirror (crate::mirror)
 //! external_mirror = active  # a mirror shows: active (the panel in use), both, DSI-1 or DSI-2
+//! touchpad_tap = on         # off | natural_scroll = on | speed = -1..1: a real touchpad (crate::touchpad)
 //! touchpad_drag_lock = off  # on: a tap-and-drag survives its finger lifted for 0.3 s (crate::trackpad)
 //! pen_button = right_click  # right_click | off: the pen's barrel button for apps without tablets (crate::tablet)
 //! pen_dot = on              # on: a dot shows where a hovering pen points
@@ -189,6 +190,8 @@ pub struct Config {
     /// `touchpad_drag_lock`: a touchpad's tap-and-drag goes on when its
     /// finger lifts briefly (crate::trackpad, both touchpads).
     pub touchpad_drag_lock: bool,
+    /// `touchpad_*`: a real touchpad's settings (crate::touchpad).
+    pub touchpad: crate::touchpad::Settings,
     /// The pen (`pen_button`, `pen_dot`, `pen_input`, `pen_apps`, crate::tablet).
     pub pen: crate::tablet::Settings,
     /// When Xwayland runs (`xwayland`, crate::xwayland).
@@ -246,6 +249,7 @@ impl Default for Config {
             xkb: Xkb::default(),
             laptop: crate::laptop::Config::default(),
             touchpad_drag_lock: false,
+            touchpad: crate::touchpad::Settings::default(),
             pen: crate::tablet::Settings::default(),
             xwayland: crate::xwayland::XMode::Lazy,
         }
@@ -389,6 +393,26 @@ impl Config {
                         format!("line {}: touchpad_drag_lock is on or off, not {value}", number + 1)
                     })?;
                 }
+                "touchpad_tap" => {
+                    config.touchpad.tap = parse_switch(value).ok_or_else(|| {
+                        format!("line {}: touchpad_tap is on or off, not {value}", number + 1)
+                    })?;
+                }
+                "touchpad_natural_scroll" => {
+                    config.touchpad.natural_scroll = parse_switch(value).ok_or_else(|| {
+                        format!("line {}: touchpad_natural_scroll is on or off, not {value}", number + 1)
+                    })?;
+                }
+                "touchpad_accel" => {
+                    config.touchpad.curve = match value {
+                        "smooth" => true,
+                        "libinput" => false,
+                        _ => {
+                            return Err(format!("line {}: touchpad_accel is smooth or libinput", number + 1))
+                        }
+                    };
+                }
+                "touchpad_speed" => config.touchpad.speed = number_in(value, -1.0, 1.0, number, key)?,
                 "pen_button" => {
                     config.pen.button = crate::tablet::PenButton::parse(value).ok_or_else(|| {
                         format!("line {}: pen_button is right_click or off, not {value}", number + 1)
@@ -652,6 +676,10 @@ mod tests {
         let c = Config::parse("laptop_auto = on\nlaptop_keys = DSI-1\n").unwrap();
         assert_eq!(c.laptop, crate::laptop::Config { auto: true, keys: "DSI-1".into() });
         assert!(!c.touchpad_drag_lock);
+        let t = Config::parse("touchpad_tap = off\ntouchpad_natural_scroll = off\ntouchpad_speed = 0.4\ntouchpad_accel = libinput\n");
+        let off = crate::touchpad::Settings { tap: false, natural_scroll: false, curve: false, speed: 0.4 };
+        assert_eq!((c.touchpad.tap, t.unwrap().touchpad), (true, off));
+        assert!(Config::parse("touchpad_speed = 2\n").is_err());
         assert!(Config::parse("touchpad_drag_lock = on\n").unwrap().touchpad_drag_lock);
         assert!(Config::parse("touchpad_drag_lock = maybe\n").is_err());
     }

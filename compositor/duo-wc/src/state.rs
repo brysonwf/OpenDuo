@@ -587,6 +587,8 @@ pub struct DuoWc {
     pub pointer: crate::pointer::Pointer,
     /// A panel as the display's touchpad ([`crate::trackpad`]).
     pub trackpad: crate::trackpad::Trackpad,
+    /// A real touchpad's settings (`touchpad_*`).
+    pub touchpad: crate::touchpad::Settings,
     /// Laptop mode: a desk panel and a keyboard panel
     /// ([`crate::laptopmode`]).
     pub laptop: crate::laptopmode::Laptop,

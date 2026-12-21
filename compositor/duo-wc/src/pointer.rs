@@ -61,6 +61,9 @@ use crate::state::{window_data, DuoWc, Placement};
 pub const BTN_LEFT: u32 = 0x110;
 pub const BTN_RIGHT: u32 = 0x111;
 
+/// The pointer's touch slot on the task overview (no finger's).
+const OVERVIEW_SLOT: u32 = u32::MAX;
+
 /// The built-in arrow's size, logical px (scaled with the output).
 pub const CURSOR_SIZE: f64 = 24.0;
 
@@ -80,6 +83,10 @@ pub struct Pointer {
     /// The serial of the last press (a client's move / resize request
     /// names it).
     pub press_serial: Option<smithay::utils::Serial>,
+    /// A touchpad's swipe of three or four fingers (crate::touchpad).
+    pub swipe: Option<crate::touchpad::Swipe>,
+    /// A touchpad's acceleration (crate::touchpad).
+    pub curve: crate::touchpad::Curve,
     /// The built-in arrow, by its size in physical px.
     arrows: HashMap<i32, MemoryRenderBuffer>,
     /// Desk windows re-placed at a new size (maximized, restored, a half):
@@ -319,6 +326,9 @@ impl DuoWc {
             self.desk_drag_motion(to);
             return;
         }
+        if self.overview_touch_motion(OVERVIEW_SLOT, to.into()) {
+            return;
+        }
         let focus =
             if self.screen_dark() || self.ambient.is_some() { None } else { self.surface_under(to.into()) };
         let serial = SERIAL_COUNTER.next_serial();
@@ -400,6 +410,9 @@ impl DuoWc {
         if pressed {
             self.pointer.held.insert(button);
             self.pointer.press_serial = Some(serial);
+            if button == BTN_LEFT && self.pointer_press_overview() {
+                return;
+            }
             if self.desk.drag.is_none() && !self.lock.locked && self.pointer_press(button, time) {
                 // Taken by the compositor (Super + a button: a drag).
                 return;
@@ -410,10 +423,24 @@ impl DuoWc {
                 self.desk_drag_end(time);
                 return;
             }
+            if button == BTN_LEFT && self.overview_touch_up(OVERVIEW_SLOT, time) {
+                return;
+            }
         }
         let state = if pressed { ButtonState::Pressed } else { ButtonState::Released };
         pointer.button(self, &ButtonEvent { button, state, serial, time });
         pointer.frame(self);
+    }
+
+    /// The left button on the task overview is a finger there: a click
+    /// opens a card or closes it by its X, a drag carries it.
+    fn pointer_press_overview(&mut self) -> bool {
+        let at: Point<f64, Logical> = self.pointer.location.into();
+        let Some(output) = self.output_at(at).filter(|o| self.overview_takes(o, at)) else {
+            return false;
+        };
+        self.overview_touch_down(OVERVIEW_SLOT, &output, at);
+        true
     }
 
     /// A press before it goes to the client: the window under it is focused
