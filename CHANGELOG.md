@@ -181,6 +181,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
 - Bug reports with personal identifiers masked.
 
 ### Fixed
+- The video decoder's driver can be unloaded and loaded again (it hung for good
+  before), refuses a start it cannot serve yet, sends the video firmware no
+  leftover memory contents, and logs the firmware's last words if it crashes.
 - Every boot printed clock warnings for both panels' display PLLs and marked
   the kernel as tainted; the clock core no longer switches off a clock it
   could not switch on. The panels worked before and work the same.

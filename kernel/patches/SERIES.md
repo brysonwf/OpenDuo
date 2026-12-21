@@ -6,7 +6,7 @@
 kernel-compatible SPDX identifier, that one applies. Patches by other
 authors (class 3 below) keep their authors' terms.
 
-OpenDuo's kernel is Linux **v7.3.4** (stable) plus the 184 patches in this
+OpenDuo's kernel is Linux **v7.3.4** (stable) plus the 188 patches in this
 directory, in order. They are exported from the `duo2` branch of the kernel
 tree:
 
@@ -484,3 +484,7 @@ What is left, and why:
 | 0182 | 1 | nvmem: qcom-spmi-sdam | Make the whole memory reachable | first | the device took offsets within the peripheral (memory from 0x40) but was registered with the memory size only, so 0x80-0xbf of a 128-byte SDAM could not be read or written through the device file; the offsets stay the same, and in-kernel users (0169's nvmem_device_read(), the reboot-mode cell), which the size never limited, use the same bytes. Contributed (pull request #11) |
 | 0183 | 1 | clk | Do not disable a parent that could not be enabled for a parent switch | first | CLK_OPS_PARENT_ENABLE: a failed enable of the old or new parent was ignored and the parent disabled afterwards; at every boot "dsi0_phy_pll_out_dsiclk already disabled / unprepared" (twice per DSI PHY) and a tainted kernel. A failed clk_core_prepare_enable() holds nothing, so skipping its disable keeps the counts balanced. Contributed (pull request #12) |
 | 0184 | 1 | Bluetooth: SMP | Support LE legacy pairing with an out-of-band TK | first | Add Remote OOB Data takes a TK for an LE address (the P-192 randomizer, the P-192 hash zero); build_pairing_cmd() sets the OOB flag and leaves SC out for it, tk_request() uses it when both flags are set (MITM, no user confirmation), the TK is consumed by one pairing; a P-256 entry is used for SC only; never in SC Only mode; removed entries freed with kfree_sensitive(). Tried: AutoBond pairing of the Slim Pen 2, authenticated legacy LTK. Upstream: with a BlueZ mgmt-api.txt note |
+| 0185 | 1 | media: iris | gen1: do not send stack contents in the frame commands | first | the empty-buffer packets were built on the stack with extradata address and size left unset: zeroed |
+| 0186 | 1 | media: iris | gen1: print the firmware's last messages on a watchdog | first | on a firmware watchdog the last lines of the firmware's debug queue are logged, so a crash says why |
+| 0187 | 1 | media: iris | gen1: refuse a decoder capture start before the first sequence event | first | a capture STREAMON before the firmware's first sequence-changed event is refused instead of starting with unknown buffer requirements |
+| 0188 | 1 | media: iris | fix a deadlock between core deinit and the interrupt thread | first | iris_core_deinit() held core->lock across disable_irq() while the IRQ thread waited for that lock: rmmod qcom_iris never returned on SM8350 |
