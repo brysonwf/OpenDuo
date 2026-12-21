@@ -84,6 +84,9 @@ Development state: `0.1.0-dev`. The first public release will be 0.1.0.
   XWayland.
 
 ### Shell & Settings
+- The quick menu can leave tiles out: their keys in
+  `~/.config/duo-shell/quickmenu.json` (`{"hidden": ["laptop"]}`); no file shows
+  every tile, as before.
 - Touch-first home screen, app drawer, on-screen keyboard with word completion
   and Hungarian accents, lock screen with PIN.
 - Settings: network, display, appearance (light/dark), battery, sound, mobile

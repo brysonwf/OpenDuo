@@ -54,6 +54,7 @@ from . import (
     mobilemodel,
     penscroll,
     quickpages,
+    quicktilesmodel,
     system,
     timefmt,
     torchmodel,
@@ -280,24 +281,28 @@ class QuickMenu(Gtk.Window):
         self.torch = Tile(torchmodel.ICON_OFF, _("Flashlight"), self.toggle_torch, "torch")
         self._torch_led = torchmodel.find()
         self._torch_timer = None
+        # tiles the owner left out (Duo Settings later; ~/.config/duo-shell/quickmenu.json now)
         grid = tile_grid(
-            (
-                self.wifi,
-                self.data,
-                self.hotspot,
-                self.bt,
-                self.airplane,
-                self.location,
-                self.vibration,
-                self.dnd,
-                self.torch,
-                self.rotate,
-                self.keyboard,
-                self.gap,
-                self.panels,
-                self.laptop,
-                self.windows,
-                self.display,
+            quicktilesmodel.shown(
+                (
+                    self.wifi,
+                    self.data,
+                    self.hotspot,
+                    self.bt,
+                    self.airplane,
+                    self.location,
+                    self.vibration,
+                    self.dnd,
+                    self.torch,
+                    self.rotate,
+                    self.keyboard,
+                    self.gap,
+                    self.panels,
+                    self.laptop,
+                    self.windows,
+                    self.display,
+                ),
+                quicktilesmodel.load_hidden(),
             )
         )
         # A long press: the tile's Settings page (quickpages.py).

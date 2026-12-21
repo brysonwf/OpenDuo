@@ -174,6 +174,9 @@ layouts Hungarian + English, completion on).
   and greyed while the pose is not dual, "Not available" with a duo-wc
   without it, `laptopmodel.tile`; the menu closes, the panels change under
   it; the icon is the shell's own `duo-laptop-symbolic`), **Windows** (duo-wc's overview).
+  Tiles can be left out (`quicktilesmodel.py`, pure): their keys (`Tile.key`)
+  in `~/.config/duo-shell/quickmenu.json`, `{"hidden": ["laptop", ...]}`; no file,
+  a broken one or an unknown key shows every tile.
   Then **brightness** of both panels (the DSI panels' DCS backlight,
   `/sys/class/backlight/ae94000.dsi.0` and `ae96000.dsi.0`, 0..2047, shown
   1..100 %; the slider is left out where no backlight exists); the pose switch
