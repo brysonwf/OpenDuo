@@ -6,7 +6,7 @@
 kernel-compatible SPDX identifier, that one applies. Patches by other
 authors (class 3 below) keep their authors' terms.
 
-OpenDuo's kernel is Linux **v7.3.4** (stable) plus the 184 patches in this
+OpenDuo's kernel is Linux **v7.3.4** (stable) plus the 189 patches in this
 directory, in order. They are exported from the `duo2` branch of the kernel
 tree:
 
@@ -484,3 +484,8 @@ What is left, and why:
 | 0182 | 1 | nvmem: qcom-spmi-sdam | Make the whole memory reachable | first | the device took offsets within the peripheral (memory from 0x40) but was registered with the memory size only, so 0x80-0xbf of a 128-byte SDAM could not be read or written through the device file; the offsets stay the same, and in-kernel users (0169's nvmem_device_read(), the reboot-mode cell), which the size never limited, use the same bytes. Contributed (pull request #11) |
 | 0183 | 1 | clk | Do not disable a parent that could not be enabled for a parent switch | first | CLK_OPS_PARENT_ENABLE: a failed enable of the old or new parent was ignored and the parent disabled afterwards; at every boot "dsi0_phy_pll_out_dsiclk already disabled / unprepared" (twice per DSI PHY) and a tainted kernel. A failed clk_core_prepare_enable() holds nothing, so skipping its disable keeps the counts balanced. Contributed (pull request #12) |
 | 0184 | 1 | Bluetooth: SMP | Support LE legacy pairing with an out-of-band TK | first | Add Remote OOB Data takes a TK for an LE address (the P-192 randomizer, the P-192 hash zero); build_pairing_cmd() sets the OOB flag and leaves SC out for it, tk_request() uses it when both flags are set (MITM, no user confirmation), the TK is consumed by one pairing; a P-256 entry is used for SC only; never in SC Only mode; removed entries freed with kfree_sensitive(). Tried: AutoBond pairing of the Slim Pen 2, authenticated legacy LTK. Upstream: with a BlueZ mgmt-api.txt note |
+| 0185 | 1 | dt-bindings: media: i2c | Add onsemi LC898129 lens controller | first | binding for the lens controller of the main (IMX563) and telephoto (IMX481) modules; dt_binding_check clean |
+| 0186 | 1 | media: i2c | Add a focus driver for the onsemi LC898129 | first | V4L2 lens subdevice: V4L2_CID_FOCUS_ABSOLUTE, the controller's firmware start and servo; linked to its sensor by lens-focus |
+| 0187 | 1 | media: i2c: lc898129 | Power the lens with its sensor, not with open() | first | runtime PM follows the sensor (device link), so PipeWire holding the subdev open no longer keeps both lenses powered from boot |
+| 0188 | 1 | media: i2c: lc898129 | Add the image stabiliser | first | V4L2_CID_IMAGE_STABILIZATION (default off): servo and OIS follow the gyro on the main module; the telephoto's gyro reads a constant (not enabled there) |
+| 0189 | 1 | arm64: dts: qcom: surface-duo2 | Add the main and telephoto lens controllers | series | after the binding: the two LC898129 nodes and lens-focus on both sensors |
