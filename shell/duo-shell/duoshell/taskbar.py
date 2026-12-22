@@ -11,12 +11,13 @@ keyboard none. Left to right:
   this desk that are not pinned; a dot under a running one, the front
   window's app lit. A click starts an app that has no window here, brings
   its window to the front, and sets it aside when it already is in front
-  (deskmodel.tap_action); a right click or a long press pins or unpins it;
+  (deskmodel.tap_action); a right click or a long press opens its
+  menu (a new window, pin or unpin, close);
 - the **tray** (right): WiFi, the battery, the time and the date; a click
   opens the quick menu on this desk.
 """
 
-from gi.repository import GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk
 from gi.repository import Gtk4LayerShell as LayerShell
 
 from . import apps, deskmodel, dockmodel, penscroll, status, timefmt, wc
@@ -192,15 +193,15 @@ class Taskbar(Gtk.Window):
         button.add_controller(down)
         secondary = Gtk.GestureClick()
         secondary.set_button(3)
-        secondary.connect("pressed", lambda *_a: self.pin(item))
+        secondary.connect("pressed", lambda *_a: self.open_menu(button, item, info))
         button.add_controller(secondary)
-        button.connect("clicked", lambda _b: self._clicked(item, info, held))
+        button.connect("clicked", lambda b: self._clicked(b, item, info, held))
         return button
 
-    def _clicked(self, item, info, held):
+    def _clicked(self, button, item, info, held):
         at, held["at"] = held["at"], None
         if at is not None and (GLib.get_monotonic_time() - at) / 1e6 >= LONG_PRESS_S:
-            self.pin(item)
+            self.open_menu(button, item, info)
         else:
             self.tap(item, info)
 
@@ -218,10 +219,50 @@ class Taskbar(Gtk.Window):
         else:
             self.shell.desk_launch(self.connector(), info, self.get_display())
 
-    def pin(self, item):
-        if not item.desktop_id:
-            self.show_toast(_("Cannot pin this app"))
+    def open_menu(self, button, item, info):
+        """What a right click on an app offers. The menu hangs on the bar: the
+        buttons are made anew when a window comes or goes."""
+        running = deskmodel.app_windows(self._windows(), item.app_id)
+        entries = []
+        if info is not None:
+            label = _("New window") if running else _("Open")
+            entries.append(
+                (label, lambda: self.shell.desk_launch(self.connector(), info, self.get_display()))
+            )
+        if item.desktop_id:
+            entries.append((_("Unpin") if item.pinned else _("Pin"), lambda: self.pin(item)))
+        if running:
+            entries.append(
+                (
+                    _("Close"),
+                    lambda: [self._wc("close_window", window=w.get("id")) for w in running],
+                )
+            )
+        bar = self.get_child()
+        found, at = button.compute_bounds(bar)
+        if not entries or not found:
             return
+        popover = Gtk.Popover()
+        popover.add_css_class("duo-menu")
+        popover.set_has_arrow(False)
+        popover.set_position(Gtk.PositionType.TOP)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for label, act in entries:
+            entry = Gtk.Button(child=Gtk.Label(label=label, xalign=0))
+            entry.add_css_class("menu-item")
+            entry.connect("clicked", lambda _b, act=act: (popover.popdown(), act()))
+            box.append(entry)
+        popover.set_child(box)
+        popover.set_parent(bar)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = (
+            int(v) for v in (at.get_x(), at.get_y(), at.get_width(), at.get_height())
+        )
+        popover.set_pointing_to(rect)
+        popover.connect("closed", lambda p: GLib.idle_add(p.unparent))
+        popover.popup()
+
+    def pin(self, item):
         pinned = self.shell.toggle_pin(item.desktop_id)
         self.show_toast(_("Pinned") if pinned else _("Unpinned"))
 
