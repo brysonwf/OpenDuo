@@ -31,6 +31,7 @@ class Taskbar(Gtk.Window):
         super().__init__(application=app)
         self.shell = shell
         self.monitor = monitor
+        self.starting = deskmodel.Starting()
         self.shown = None
         self.toast_timer = None
         self.add_css_class("duo-taskbar")
@@ -116,7 +117,8 @@ class Taskbar(Gtk.Window):
         index, infos = self.shell.app_index()
         windows = self._windows()
         entries = dockmodel.items(self.shell.pinned, windows, index)
-        shown = deskmodel.taskbar_signature(entries, windows)
+        starting = self.starting.settle(windows, GLib.get_monotonic_time() / 1e6)
+        shown = (deskmodel.taskbar_signature(entries, windows), starting)
         if not force and shown == self.shown and self.row.get_first_child() is not None:
             return
         self.shown = shown
@@ -134,7 +136,28 @@ class Taskbar(Gtk.Window):
                     sep.add_css_class("sep")
                     self.row.append(sep)
             front = bool(item.app_id) and deskmodel.is_front_app(windows, item.app_id)
-            self.row.append(self._app_button(item, infos.get(item.desktop_id), front))
+            button = self._app_button(item, infos.get(item.desktop_id), front)
+            if item.desktop_id in starting:
+                button.add_css_class("starting")
+            self.row.append(button)
+
+    def begin_start(self, info):
+        """An app is about to start on this desk (main.desk_launch): its
+        button says so until its window is there. False: it is starting."""
+        app = info.get_id()
+        now = GLib.get_monotonic_time() / 1e6
+        if not self.starting.begin(app, self._windows(), now):
+            return False
+        if app not in self.shell.pinned:
+            self.show_toast(_("Starting %s") % info.get_display_name())
+        self.populate()
+        wait = int(self.starting.WAIT_S * 1000) + 50
+        GLib.timeout_add(wait, lambda: self.populate() or False)
+        return True
+
+    def start_failed(self, info):
+        self.starting.cancel(info.get_id())
+        self.populate()
 
     def _app_button(self, item, info, front):
         button = Gtk.Button()
@@ -182,7 +205,12 @@ class Taskbar(Gtk.Window):
             self.tap(item, info)
 
     def tap(self, item, info):
-        action, window = deskmodel.tap_action(self._windows(), item.app_id)
+        windows = self._windows()
+        now = GLib.get_monotonic_time() / 1e6
+        self.starting.settle(windows, now)
+        if self.starting.just_started(item.desktop_id, now):
+            return
+        action, window = deskmodel.tap_action(windows, item.app_id)
         if action == "activate":
             self._wc("activate_window", window=window)
         elif action == "minimize":

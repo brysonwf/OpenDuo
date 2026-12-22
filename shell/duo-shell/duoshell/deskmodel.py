@@ -106,6 +106,54 @@ def taskbar_signature(items, windows):
     return (dockmodel.signature(items), fronts)
 
 
+class Starting:
+    """The apps clicked on a desk whose window is not there yet: the taskbar
+    shows them starting, and another click on one does not start it again.
+    An app is done when a new window appears on the desk, or after
+    `WAIT_S` (it opened none: it came to the front elsewhere, or failed)."""
+
+    WAIT_S = 10.0
+    JUST_S = 1.0  # a click this soon after its window came was meant to start it
+
+    def __init__(self):
+        self.apps = {}  # desktop id: (when it was clicked, the windows then)
+        self.came = {}  # desktop id: when its window came
+
+    def begin(self, desktop_id, windows, now):
+        """A click that starts an app: False when it is starting already."""
+        self.settle(windows, now)
+        if desktop_id in self.apps:
+            return False
+        self.apps[desktop_id] = (now, frozenset(w.get("id") for w in windows or []))
+        return True
+
+    def settle(self, windows, now):
+        """Forget the apps that are there; the ones still starting. One new
+        window ends one start, the oldest first (a window does not say
+        which desktop file it came from)."""
+        ids = {w.get("id") for w in windows or []}
+        taken = set()
+        for app, (at, before) in sorted(self.apps.items(), key=lambda e: e[1][0]):
+            new = sorted(ids - before - taken, key=str)
+            if new or now - at >= self.WAIT_S:
+                if new:
+                    taken.add(new[0])
+                    self.came[app] = now
+                del self.apps[app]
+        # A window that ended one start is not news to the others.
+        self.apps = {a: (at, before | taken) for a, (at, before) in self.apps.items()}
+        return frozenset(self.apps)
+
+    def just_started(self, desktop_id, now):
+        """Its window came a moment ago: a click left over from starting it
+        must not set the new window aside."""
+        came = self.came.get(desktop_id)
+        return came is not None and now - came < self.JUST_S
+
+    def cancel(self, desktop_id):
+        self.apps.pop(desktop_id, None)
+
+
 # -- the desk's own menu --------------------------------------------------------------
 
 

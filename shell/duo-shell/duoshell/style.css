@@ -1092,6 +1092,11 @@ window.duo-taskbar {
   background-color: rgba(255, 255, 255, 0.14);
 }
 
+/* clicked, its window not there yet */
+.duo-taskbar button.task.starting {
+  background-color: rgba(53, 132, 228, 0.45);
+}
+
 .duo-taskbar .dot {
   min-width: 14px;
   min-height: 3px;

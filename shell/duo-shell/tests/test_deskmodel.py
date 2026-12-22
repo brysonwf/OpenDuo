@@ -131,5 +131,45 @@ class DeskMenu(unittest.TestCase):
         self.assertEqual(dk.tray_battery((None, None)), "")
 
 
+class StartingTest(unittest.TestCase):
+    def test_more_clicks_start_nothing(self):
+        st = dk.Starting()
+        self.assertTrue(st.begin("ff", [], 0))
+        self.assertFalse(st.begin("ff", [], 0.2))
+        self.assertTrue(st.begin("notes", [], 0.3))
+        self.assertEqual(st.settle([], 1), {"ff", "notes"})
+
+    def test_done_with_its_window(self):
+        st = dk.Starting()
+        st.begin("ff", [{"id": 1}], 0)
+        self.assertEqual(st.settle([{"id": 1}], 1), {"ff"})
+        self.assertEqual(st.settle([{"id": 1}, {"id": 2}], 2), frozenset())
+        self.assertTrue(st.begin("ff", [{"id": 1}, {"id": 2}], 3))
+
+    def test_one_window_ends_one_start(self):
+        st = dk.Starting()
+        st.begin("ff", [], 0)
+        st.begin("notes", [], 1)
+        self.assertEqual(st.settle([{"id": 5}], 2), {"notes"})
+        self.assertEqual(st.settle([{"id": 5}], 3), {"notes"})
+        self.assertEqual(st.settle([{"id": 5}, {"id": 6}], 4), frozenset())
+
+    def test_a_late_click_does_not_hide_the_new_window(self):
+        st = dk.Starting()
+        st.begin("ff", [], 0)
+        st.settle([{"id": 5}], 2)
+        self.assertTrue(st.just_started("ff", 2.5))
+        self.assertFalse(st.just_started("ff", 3.1))
+        self.assertFalse(st.just_started("notes", 2.5))
+
+    def test_gives_up_and_failure(self):
+        st = dk.Starting()
+        st.begin("ff", [], 0)
+        self.assertEqual(st.settle([], dk.Starting.WAIT_S), frozenset())
+        st.begin("ff", [], 20)
+        st.cancel("ff")
+        self.assertTrue(st.begin("ff", None, 21))
+
+
 if __name__ == "__main__":
     unittest.main()

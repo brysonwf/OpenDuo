@@ -713,12 +713,18 @@ class Shell:
         window opens on that desk."""
         if info is None:
             return
+        bar = self.taskbars.get(name)
+        if bar is not None and info.get_id() and not bar.begin_start(info):
+            log("desk %s: %s is starting already" % (name, info.get_id()))
+            return
         self.expect_window(name, info.get_id())
         try:
             info.launch([], display.get_app_launch_context())
             log("desk %s launched %s" % (name, info.get_id()))
         except GLib.Error as e:
             log("launching %s failed: %s" % (info.get_id(), e.message))
+            if bar is not None:
+                bar.start_failed(info)
 
     def desk_settings(self, name, action, display):
         """Duo Settings on a desk, at a page (`action`: the desktop file's
