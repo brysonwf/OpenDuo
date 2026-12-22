@@ -3333,6 +3333,7 @@ impl DuoWc {
         self.taskview.closing.remove(&id);
         self.desk.forget(id);
         self.ext.homes.remove(&id);
+        self.ext.away.retain(|a| a.id != id);
         if self.carry.drag.as_ref().map(|d| d.window == *window) == Some(true) {
             self.carry.drag = None;
         }

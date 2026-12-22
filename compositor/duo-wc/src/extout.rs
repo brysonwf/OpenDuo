@@ -236,6 +236,27 @@ pub fn home_for(came_from: Option<&str>, lit_panels: &[String], active: Option<&
         .or_else(|| lit_panels.first().cloned())
 }
 
+/// A window its display left behind: where it was and where it was put.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Away {
+    /// The window.
+    pub id: u64,
+    /// The display that went away.
+    pub display: String,
+    /// The panel it was put on.
+    pub panel: String,
+}
+
+/// The windows that go back to `display`, in their stacking order: those it
+/// left behind that are still where they were put (`now`: a window's output;
+/// none when it is closed or spans). One moved since stays where it is.
+pub fn returning(away: &[Away], display: &str, now: impl Fn(u64) -> Option<String>) -> Vec<u64> {
+    away.iter()
+        .filter(|a| a.display == display && now(a.id).as_deref() == Some(a.panel.as_str()))
+        .map(|a| a.id)
+        .collect()
+}
+
 /// The external displays' settings (duo-wc.conf).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
@@ -338,6 +359,8 @@ pub struct Ext {
     pub names: HashMap<String, String>,
     /// The panel each window on a display came from (where it goes back).
     pub homes: HashMap<u64, String>,
+    /// The windows a display left behind, back to front (they return with it).
+    pub away: Vec<Away>,
     /// The settle timer after a hotplug event.
     pub settle: Option<RegistrationToken>,
     /// The panels' idle timeout (seconds), kept while a display has its own.
@@ -529,6 +552,9 @@ impl DuoWc {
                 }
             }
         }
+        if used == crate::mirror::DisplayUse::Desk {
+            self.windows_return(name);
+        }
         self.queue_redraw_all();
         crate::ipc::broadcast(
             self,
@@ -571,6 +597,8 @@ impl DuoWc {
                 .or_else(|| self.layout_order().into_iter().map(|o| o.name()).find(|n| is_panel(n)));
             if let Some(target) = target {
                 info!(id, to = target, "window back from the display");
+                self.ext.away.retain(|a| a.id != id);
+                self.ext.away.push(Away { id, display: name.to_owned(), panel: target.clone() });
                 *window_data(&window).fullscreen.borrow_mut() = false;
                 self.set_placement(&window, Placement::Output(target));
             }
@@ -618,6 +646,27 @@ impl DuoWc {
             self,
             &serde_json::json!({ "event": "display", "output": name, "connected": false }),
         );
+    }
+
+    /// A display is a desk (again): the windows it left behind go back to it
+    /// (its cable had a bad moment, or it was unplugged for a while). The desk
+    /// still knows their frames.
+    pub fn windows_return(&mut self, name: &str) {
+        let ids = returning(&self.ext.away, name, |id| {
+            self.window_by_id(id).and_then(|w| match &*window_data(&w).placement.borrow() {
+                Placement::Output(output) => Some(output.clone()),
+                Placement::Span => None,
+            })
+        });
+        self.ext.away.retain(|a| a.display != name);
+        for id in ids {
+            let Some(window) = self.window_by_id(id) else {
+                continue;
+            };
+            info!(id, to = name, "window returns to the display");
+            self.ext_remember_home(&window);
+            self.set_placement(&window, Placement::Output(name.to_owned()));
+        }
     }
 
     /// The idle timeout of a desk (`external_idle_timeout`) while an
@@ -1043,6 +1092,21 @@ mod tests {
         assert_eq!(home_for(None, &both, Some("DSI-2")).as_deref(), Some("DSI-2"));
         // Nothing lit: none (the caller keeps it on its old panel name).
         assert_eq!(home_for(Some("DSI-2"), &[], Some("DSI-2")), None);
+    }
+
+    #[test]
+    fn windows_return_unless_moved() {
+        let away = |id, display: &str| Away { id, display: display.into(), panel: "DSI-1".into() };
+        let list = [away(3, "DP-1"), away(1, "DP-1"), away(4, "DP-2"), away(5, "DP-1"), away(6, "DP-1")];
+        // 3 and 1 are where they were put; 5 was moved, 6 is closed.
+        let now = |id| match id {
+            1 | 3 | 4 => Some("DSI-1".to_owned()),
+            5 => Some("DSI-2".to_owned()),
+            _ => None,
+        };
+        assert_eq!(returning(&list, "DP-1", now), vec![3, 1]);
+        assert_eq!(returning(&list, "DP-2", now), vec![4]);
+        assert!(returning(&[], "DP-1", now).is_empty());
     }
 
     #[test]

@@ -163,6 +163,8 @@ impl DuoWc {
             info!(output = name, used = used.name(), "display used as");
             if used == DisplayUse::Mirror {
                 self.mirror_rehome_all(&name);
+            } else {
+                self.windows_return(&name);
             }
             // A touchpad panel is for a desk.
             if used == DisplayUse::Mirror
