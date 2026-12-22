@@ -126,6 +126,7 @@ class Shell:
         if settings is not None:
             settings.set_property("gtk-application-prefer-dark-theme", True)
 
+        self.nameless = []  # displays without a connector name yet (sync_monitors)
         self.monitors = display.get_monitors()
         self.monitors.connect("items-changed", lambda *_a: GLib.idle_add(self.sync_monitors))
 
@@ -300,6 +301,11 @@ class Shell:
 
     # -- panels ------------------------------------------------------------------
 
+    def on_monitor_named(self, monitor, _pspec):
+        if monitor.get_connector():
+            log("display named: %s" % monitor.get_connector())
+            GLib.idle_add(self.sync_monitors)
+
     def sync_monitors(self):
         present = {}
         for i in range(self.monitors.get_n_items()):
@@ -307,6 +313,12 @@ class Shell:
             name = monitor.get_connector()
             if name:
                 present[name] = monitor
+            elif monitor not in self.nameless:
+                # GTK lists a display that is plugged in before the compositor
+                # has told its name: look again when it is there.
+                self.nameless.append(monitor)
+                monitor.connect("notify::connector", self.on_monitor_named)
+        self.nameless = [m for m in self.nameless if not m.get_connector()]
         for name in list(self.bars):
             if name not in present or self.bars[name].monitor is not present[name]:
                 log("panel gone: %s" % name)
