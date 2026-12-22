@@ -725,6 +725,13 @@ impl DuoWc {
             (area.2 as f64 * crate::desk::PANEL_SHARE.0) as i32,
             (area.3 as f64 * crate::desk::PANEL_SHARE.1) as i32,
         ));
+        // On a display it chooses its own size: its first configure has none,
+        // its first picture tells it (desk_chose).
+        let new = !self.desk.frames.contains_key(&id)
+            && window.toplevel().map(|t| !t.is_initial_configure_sent()).unwrap_or(false);
+        if new && !is_panel(name) {
+            self.desk.choosing.insert(id);
+        }
         let frame: Frame = {
             let frame = self.desk.frame_or_new(id, area, wanted);
             // Kept reachable on this desk (a frame made on a bigger one, a
@@ -736,9 +743,11 @@ impl DuoWc {
         *window_data(window).fit.borrow_mut() = None;
         *window_data(window).fit_from.borrow_mut() = None;
         let rect = desk_shown(g, area, &frame, fullscreen);
+        let chooses = !fullscreen && frame.snap.is_none() && self.desk.choosing.contains(&id);
         if let Some(toplevel) = window.toplevel() {
             toplevel.with_pending_state(|state| {
-                state.size = Some(rect.size);
+                state.size = (!chooses).then_some(rect.size);
+                state.bounds = Some((area.2, area.3).into());
                 // On a desk a window draws its own title bar (to be taken by
                 // the pointer); on a panel it has none (state::decorate).
                 if state.decoration_mode.is_some() {
@@ -786,6 +795,30 @@ impl DuoWc {
             self.pointer_window_replaced(id, moved, resized);
         }
         true
+    }
+
+    /// A window's first picture: one that chose its own size gets a frame of
+    /// that size.
+    pub fn desk_chose(&mut self, window: &Window) {
+        let id = window_data(window).id;
+        if !self.desk.choosing.contains(&id) {
+            return;
+        }
+        let output = match &*window_data(window).placement.borrow() {
+            Placement::Output(name) => self.output_by_name(name),
+            Placement::Span => None,
+        };
+        let Some(output) = output.filter(|_| self.on_desk(window)) else {
+            self.desk.choosing.remove(&id);
+            return;
+        };
+        let zone = self.zone_without_osk(&output);
+        let area = (zone.loc.x, zone.loc.y, zone.size.w, zone.size.h);
+        let drawn = window.geometry().size;
+        if self.desk.chose(id, area, (drawn.w, drawn.h)) {
+            info!(id, w = drawn.w, h = drawn.h, "the window chose its size");
+        }
+        self.place(window);
     }
 
     /// A client's decoration object came or asked for a mode: a window on

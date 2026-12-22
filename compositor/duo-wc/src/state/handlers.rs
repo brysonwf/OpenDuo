@@ -70,6 +70,7 @@ impl CompositorHandler for DuoWc {
             // just comes).
             if !*window_data(&window).opened.borrow() && window.bbox().size.w > 0 {
                 *window_data(&window).opened.borrow_mut() = true;
+                self.desk_chose(&window);
                 if !self.is_accessory(&window) {
                     self.animate_open(&window);
                     // In front on its panel: the shell's app grid and quick

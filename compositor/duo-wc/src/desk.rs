@@ -14,7 +14,7 @@
 //! `area` is the room windows get there (the display less its panels'
 //! exclusive zones). Pure: no Smithay types.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::layout::Rect;
 
@@ -328,9 +328,28 @@ pub struct Desk {
     pub drag: Option<Drag>,
     /// New windows opened on a desk so far (for the cascade).
     pub opened: usize,
+    /// The windows that choose their own size: not drawn yet, their first
+    /// configure names none.
+    pub choosing: HashSet<u64>,
 }
 
 impl Desk {
+    /// A window that chose its own size drew its first picture: its frame is
+    /// that big, placed like any new window's. False: it was given a size.
+    pub fn chose(&mut self, id: u64, area: Rect, drawn: (i32, i32)) -> bool {
+        if !self.choosing.remove(&id) {
+            return false;
+        }
+        let nth = self.opened.saturating_sub(1);
+        match self.frames.get_mut(&id) {
+            Some(frame) if frame.snap.is_none() => {
+                frame.rect = initial_rect(area, Some(drawn), nth);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// The frame of a window, made where a new window opens when it has none.
     pub fn frame_or_new(&mut self, id: u64, area: Rect, wanted: Option<(i32, i32)>) -> &mut Frame {
         let nth = self.opened;
@@ -348,6 +367,7 @@ impl Desk {
     /// A window is gone.
     pub fn forget(&mut self, id: u64) {
         self.frames.remove(&id);
+        self.choosing.remove(&id);
         if self.drag.as_ref().map(|d| d.window) == Some(id) {
             self.drag = None;
         }
@@ -536,6 +556,27 @@ mod tests {
         assert_eq!(drag.rect((520.0, 480.0), (0, 0), AREA), (120, 80, 800, 600));
         let drag = Drag { kind: DragKind::Resize(Edges::BOTTOM_RIGHT), ..drag };
         assert_eq!(drag.rect((520.0, 480.0), (0, 0), AREA), (100, 100, 820, 580));
+    }
+
+    #[test]
+    fn a_window_opens_at_the_size_it_chose() {
+        let mut desk = Desk::default();
+        desk.frame_or_new(1, AREA, None);
+        // Given a size: it keeps the frame it has.
+        assert!(!desk.chose(1, AREA, (300, 300)));
+        desk.choosing.insert(1);
+        assert!(desk.chose(1, AREA, (500, 400)));
+        let rect = desk.frame_or_new(1, AREA, None).rect;
+        assert_eq!((rect.2, rect.3), (500, 400));
+        // Once only: a later size is a resize.
+        assert!(!desk.chose(1, AREA, (600, 400)));
+        // Never bigger than the room; a maximized one stays maximized.
+        desk.choosing.insert(1);
+        assert!(desk.chose(1, AREA, (99_999, 99_999)));
+        assert_eq!(desk.frame_or_new(1, AREA, None).rect, AREA);
+        desk.choosing.insert(1);
+        desk.frame_or_new(1, AREA, None).snap = Some(Snap::Max);
+        assert!(!desk.chose(1, AREA, (500, 400)));
     }
 
     #[test]
