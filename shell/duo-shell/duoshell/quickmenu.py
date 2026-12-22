@@ -38,7 +38,8 @@ fullscreen app), dragging down on the status bar or tapping its status
 icons, or by root's OpenQuickMenu on the system bus (shellbus.py: tests and
 screenshots without a touch); it slides down on a spring. Closed by the arrow at the top, the
 handle at the bottom, a swipe up from the bottom edge, Back (a side swipe),
-or the screen going off; it slides back up.
+a tap beside it, or the screen going off; it slides back up. On a monitor it is a small
+sheet above the taskbar's tray (its icons open it).
 """
 
 from gi.repository import Gio, GLib, Gtk, Pango
@@ -47,6 +48,7 @@ from gi.repository import Gtk4LayerShell as LayerShell
 from . import (
     displaymodel,
     dndmodel,
+    dockmodel,
     hapticsmodel,
     hotspot,
     hotspotmodel,
@@ -63,6 +65,7 @@ from .i18n import _, ngettext
 from .notifications import card
 
 CLOSE_MS = 170
+DESK_WIDTH = 420  # the sheet on a monitor
 COLUMNS = 3  # tiles in a row
 TORCH_POLL_MS = 1000
 
@@ -205,6 +208,17 @@ class QuickMenu(Gtk.Window):
         outer.add_css_class("sheet")
         self.sheet = outer
         self.closing = None
+        # As tall as what it shows; on a monitor a small sheet above the tray that opened it.
+        if dockmodel.is_external(monitor.get_connector()):
+            self.add_css_class("desk")
+            outer.set_size_request(DESK_WIDTH, -1)
+            outer.set_halign(Gtk.Align.END)
+            outer.set_valign(Gtk.Align.END)
+        else:
+            outer.set_valign(Gtk.Align.START)
+        beside = Gtk.GestureClick()
+        beside.connect("released", self._clicked_beside)
+        self.add_controller(beside)
 
         # Header: time and date, the close arrow. Dragging it up closes.
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -395,6 +409,7 @@ class QuickMenu(Gtk.Window):
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_vexpand(True)
+        scroll.set_propagate_natural_height(True)
         scroll.set_child(content)
         outer.append(scroll)
 
@@ -407,6 +422,12 @@ class QuickMenu(Gtk.Window):
         self._drag_closes(handle)
         outer.append(handle)
         self.set_child(outer)
+
+    def _clicked_beside(self, _gesture, _n, x, y):
+        """A click or tap next to the sheet closes it."""
+        at = self.pick(x, y, Gtk.PickFlags.DEFAULT)
+        if at is None or not (at is self.sheet or at.is_ancestor(self.sheet)):
+            self.close_menu()
 
     def _drag_closes(self, widget):
         drag = Gtk.GestureDrag()
