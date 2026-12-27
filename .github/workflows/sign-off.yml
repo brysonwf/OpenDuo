@@ -49,6 +49,8 @@ jobs:
           BRANCH: ${{ inputs.branch }}
         run: |
           cp .github/sign-off/sign.py "$RUNNER_TEMP/sign.py"
+          BRANCH=$(printf %s "$BRANCH" | tr -d "[:space:]" | tr "[:upper:]" "[:lower:]")
+          export BRANCH
           if [ "$BRANCH" = all ]; then
             OPEN=$(curl -sSf "https://api.github.com/repos/Andy1210/OpenDuo/pulls?state=open&per_page=100" |
               jq -r '.[] | select(.head.repo.full_name == "brysonwf/OpenDuo") | .head.ref')

@@ -91,7 +91,7 @@ def do_branch(branch):
 
 
 def main():
-    want = os.environ.get("BRANCH", "").strip()
+    want = os.environ.get("BRANCH", "").strip().lower()  # phones write "All"
     if want == "all":
         branches = [b for b in os.environ.get("OPEN", "").split() if BRANCH_RE.fullmatch(b)]
         if not branches:
