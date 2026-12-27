@@ -21,6 +21,23 @@ underneath.
 > stock partitions at the first start. Installing wipes the phone. Everything
 > in the table below was tested on one phone, the maintainer's.
 
+> **This fork: an external monitor works over USB-C.** DisplayPort over USB-C,
+> on one Surface Duo 2 with one LG 4K monitor:
+>
+> - **3840x2160 at 60 Hz** on four lanes, 2026-12-20 to 12-23. One contact pair
+>   of that phone's USB-C port has gone bad since, so today it runs
+>   **3840x2160 at 56 Hz over two lanes** (6 bits a colour, dithered).
+> - **Sound to the monitor** through PipeWire (not yet checked by ear or
+>   microphone in the 56 Hz mode).
+> - **The picture comes back by itself** after dark screens: 29 of 29 times with
+>   our test kernel "voice27" (2026-12-26).
+>
+> **This `main` does not build it yet.** Apart from this README it is upstream
+> OpenDuo. The kernel patches are on branches of this fork and go to upstream as
+> [pull requests](https://github.com/Andy1210/OpenDuo/pulls?q=is%3Apr+author%3Abrysonwf),
+> the unfinished ones as drafts. Not tested: other monitors in daily use, USB 3
+> data beside the picture.
+
 OpenDuo is not affiliated with, endorsed by or sponsored by Microsoft.
 "Surface" and "Surface Duo" are trademarks of the Microsoft group of
 companies; they are used here only to say which device OpenDuo runs on.
@@ -100,7 +117,7 @@ not available.
 | Charge limit | Works | Microsoft's "Long Life" charge hold: the firmware stops charging at 90 % and holds the battery there (measured overnight on a charger). The switch is in Settings > Battery ("Limit charging to 90 %") |
 | Sleep | Works | Sleeps by itself when both panels are dark; wakes on the power key, opening the phone, a call, an SMS, an alarm or the charger. Measured standby on battery with LTE: about 2.3 % per hour |
 | USB | Works | Charging, and device mode to a computer: networking, USB tethering and the serial console, also after the cable is unplugged and plugged in again. Host mode (OTG): a USB stick is seen and opens in Files. Another phone on a USB-C cable can be charged from the Duo (a USB Power Delivery role swap; the switch "Charge the connected device" in Settings > Battery shows while a partner is connected and resets when the cable is pulled). No USB 3 |
-| External display | No | The compositor side (a desktop mode or mirroring, chosen on connect) is built; DisplayPort over USB-C is not enabled in the kernel yet |
+| External display | No (this fork's branches: Partial) | Not in this `main`: DisplayPort over USB-C is not enabled in its kernel yet; the compositor side (a desktop mode or mirroring, chosen on connect) is built. With this fork's kernel branches, on one phone and one LG monitor: 3840x2160 at 60 Hz on four lanes, 56 Hz on two, sound to the monitor, and the picture back after dark screens (see the top of this page) |
 | Hotspot | Works | The WiFi hotspot works next to the phone's own WiFi connection (a phone connected and browsed); Settings lists the connected devices. USB tethering works too |
 | Fingerprint | Works | The power button's sensor, driven through the phone's own trusted application in TrustZone, imported from its modem partition (fingerprint/README.md): enrol and test in Settings > Fingerprint (a PIN is required), unlock the lock screen with Android's rules (the PIN after a restart, after 72 h, and after repeated misses). sudo and login stay PIN or password only |
 | NFC | No | Not started |
