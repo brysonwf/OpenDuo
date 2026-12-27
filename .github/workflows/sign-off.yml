@@ -1,0 +1,57 @@
+# The fork owner's own button: adds their Signed-off-by to the kernel patches of a
+# branch of this fork (.github/sign-off/sign.py), as a new commit. Not for upstream.
+#
+# Started by hand only. Ticking the box and pressing "Run workflow" IS the signature
+# (Developer Certificate of Origin): no agent and no script may start it.
+name: Sign off my patches
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch name (kernel-...), or "all" for every kernel branch with an open pull request'
+        required: true
+        type: string
+      certify:
+        description: 'I certify the Developer Certificate of Origin (developercertificate.org) for these patches'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sign-off
+
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Only the owner, only with the box ticked
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          CERTIFY: ${{ inputs.certify }}
+          REF: ${{ github.ref }}
+        run: |
+          stop() { echo "::error::$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [ "$ACTOR" = brysonwf ] || stop "Only brysonwf can sign. Nothing was signed."
+          [ "$TRIGGERING_ACTOR" = brysonwf ] || stop "Only brysonwf can sign. Nothing was signed."
+          [ "$CERTIFY" = true ] || stop "The box was not ticked. Nothing was signed."
+          [ "$REF" = refs/heads/main ] || stop "Run it from the main branch. Nothing was signed."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Sign
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          cp .github/sign-off/sign.py "$RUNNER_TEMP/sign.py"
+          if [ "$BRANCH" = all ]; then
+            OPEN=$(curl -sSf "https://api.github.com/repos/Andy1210/OpenDuo/pulls?state=open&per_page=100" |
+              jq -r '.[] | select(.head.repo.full_name == "brysonwf/OpenDuo") | .head.ref')
+            export OPEN
+          fi
+          python3 "$RUNNER_TEMP/sign.py"
