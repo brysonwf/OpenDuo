@@ -58,20 +58,6 @@ OpenDuo is not affiliated with, endorsed by or sponsored by Microsoft.
 "Surface" and "Surface Duo" are trademarks of the Microsoft group of
 companies; they are used here only to say which device OpenDuo runs on.
 
-## Screenshots
-
-These show OpenDuo's own interface, not Plasma.
-
-Both panels side by side, the dark strip between them is the hinge; in laptop
-mode the phone is turned, with the desk panel above the keyboard.
-
-| | |
-|---|---|
-| ![Home screen on both panels](docs/images/01-home-both-panels.png) | ![Quick menu next to the home screen](docs/images/02-quick-menu.png) |
-| Home screen on both panels | The quick menu (right) |
-| ![An Android app spanned over both panels](docs/images/06-android-app-spanned.png) | ![Laptop mode: the desk above, the keyboard and touchpad below](docs/images/11-laptop-mode.png) |
-| An Android app (Organic Maps in Waydroid) spanned over both panels; map data © OpenStreetMap contributors | Laptop mode: the upper panel a desk, the lower one a keyboard and touchpad |
-
 ## What it is made of
 
 - **Kernel:** Linux 7.3.4 (stable) and 184 patches: the board's device tree,
