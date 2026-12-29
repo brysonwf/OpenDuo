@@ -21,6 +21,22 @@ underneath.
 > stock partitions at the first start. Installing wipes the phone. Everything
 > in the table below was tested on one phone, the maintainer's.
 
+> **This fork uses KDE Plasma, not OpenDuo's own interface.** Our Surface Duo 2
+> runs Debian's KDE Plasma 6.3.6 on OpenDuo's drivers and services: Plasma
+> Mobile on the two panels, Plasma Desktop on a monitor, in one session, so
+> programs stay open when the monitor comes or goes. OpenDuo's compositor and
+> shell stay installed as the way back. Beside it run three apps of ours:
+>
+> - [Hingeboard](https://github.com/brysonwf/hingeboard): the panels as keyboard
+>   and trackpad while a monitor is plugged in.
+> - [Doorman](https://github.com/brysonwf/doorman): calls, texts and call screening.
+> - [Porchlight](https://github.com/brysonwf/porchlight): shows which apps go
+>   online, and blocks the ones you choose.
+>
+> **Not in the install image yet:** the image and the code here still bring
+> OpenDuo's interface, and the rest of this page describes that one. An install
+> with Plasma and the three apps, with updates over the air, is planned.
+
 > **This fork: an external monitor works over USB-C.** DisplayPort over USB-C,
 > on one Surface Duo 2 with one LG 4K monitor:
 >
@@ -43,6 +59,8 @@ OpenDuo is not affiliated with, endorsed by or sponsored by Microsoft.
 companies; they are used here only to say which device OpenDuo runs on.
 
 ## Screenshots
+
+These show OpenDuo's own interface, not Plasma.
 
 Both panels side by side, the dark strip between them is the hinge; in laptop
 mode the phone is turned, with the desk panel above the keyboard.
